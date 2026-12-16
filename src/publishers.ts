@@ -1,13 +1,12 @@
 /** Publisher data comes from Auth, in batch; if Auth fails the dogs are still returned (adog_MS.md §4.5). */
 import type { Logger } from "@adogtame/shared";
 import type { Publicador } from "@adogtame/shared/contracts";
-import { crearClienteInterno } from "@adogtame/shared/internal";
+import { type ClienteInterno, crearClienteInterno } from "@adogtame/shared/internal";
 
 export type ObtenerPublicadores = (ids: string[], conContacto: boolean, requestId?: string) => Promise<Publicador[]>;
 
 /** The real implementation: the `obtenerPublicadores` internal operation of Auth. */
-export const publicadoresDeAuth = (): ObtenerPublicadores => {
-  const auth = crearClienteInterno("auth", { llamante: "dogs" });
+export const publicadoresDeAuth = (auth: ClienteInterno<"auth"> = crearClienteInterno("auth", { llamante: "dogs" })): ObtenerPublicadores => {
   return async (ids, conContacto, requestId) => (await auth.llamar("obtenerPublicadores", { ids, conContacto }, { requestId })).publicadores;
 };
 
