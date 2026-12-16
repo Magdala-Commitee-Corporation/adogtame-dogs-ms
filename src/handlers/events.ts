@@ -1,5 +1,5 @@
 import { crearPublicadorSns } from "@adogtame/shared/events";
-import type { SQSBatchResponse, SQSEvent } from "aws-lambda";
+import type { SNSEvent } from "aws-lambda";
 import { createDataApiDb, dataApiConfigFromEnv } from "../db/client.js";
 import { crearConsumidorDogs } from "../events.js";
 import { publishPending } from "../lib/outbox.js";
@@ -10,11 +10,16 @@ const db = config ? createDataApiDb(config) : undefined;
 const consumidor = db ? crearConsumidorDogs(db) : undefined;
 const publicar = topicArn ? crearPublicadorSns(topicArn) : undefined;
 
-/** SQS handler. Without a database every record goes back to the queue (and to the DLQ after 5 attempts). */
-export const handler = async (event: SQSEvent): Promise<SQSBatchResponse> => {
-  if (!db || !consumidor) return { batchItemFailures: event.Records.map((r) => ({ itemIdentifier: r.messageId })) };
-  const respuesta = await consumidor(event);
-  // The consumer may have queued `PerroAdoptado`: send it now (no relay cron, adog_ARCH.md §4.2).
-  if (publicar) await publishPending(db, publicar).catch((e) => console.error(JSON.stringify({ servicio: "dogs", outbox: "flush-failed", error: String(e) })));
-  return respuesta;
+/**
+ * SNS handler (the Lambda is subscribed directly to the topics). A failure throws so that Lambda retries the
+ * invocation and, after the retries, sends it to the DLQ. Without a database every invocation fails.
+ */
+export const handler = async (event: SNSEvent): Promise<void> => {
+  if (!db || !consumidor) throw new Error("Dogs no tiene base de datos configurada.");
+  try {
+    await consumidor(event);
+  } finally {
+    // The consumer may have queued `PerroAdoptado`: send it now (no relay cron, adog_ARCH.md §4.2).
+    if (publicar) await publishPending(db, publicar).catch((e) => console.error(JSON.stringify({ servicio: "dogs", outbox: "flush-failed", error: String(e) })));
+  }
 };
