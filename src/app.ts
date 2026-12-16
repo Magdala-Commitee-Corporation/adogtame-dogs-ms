@@ -9,11 +9,15 @@ import {
   type EntornoIdentidad,
   ApiError,
   crearApp,
+  crearLogger,
   dependenciaNoDisponible,
   noEncontrado,
   requiereRol,
+  requiereSesion,
+  validacion,
 } from "@adogtame/shared";
-import { Hono } from "hono";
+import type { AlmacenamientoImagenes } from "@adogtame/shared/storage";
+import { type Context, Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import {
   type TipoCatalogo,
@@ -25,13 +29,20 @@ import {
   listarCatalogo,
 } from "./catalogs.js";
 import type { Db } from "./db/client.js";
+import { type Servicios, crearPerro, exigirPublicador, obtenerPerro } from "./dogs.js";
+import { formularioPerroSchema } from "./dominio.js";
 import { type Publicador, publishPending } from "./lib/outbox.js";
+import type { ObtenerPublicadores } from "./publishers.js";
 
 export interface AppDeps {
   /** Undefined when the stage has no database (adog_ARCH.md §3.6). */
   db?: Db;
   /** Publishes outbox events to SNS. Undefined disables publishing. */
   publish?: Publicador;
+  /** Photo storage (S3). Undefined answers DEPENDENCIA_NO_DISPONIBLE on uploads. */
+  almacenamiento?: AlmacenamientoImagenes;
+  /** Batch lookup of publishers in Auth. Undefined or failing: dogs are returned with `publicador: null`. */
+  publicadores?: ObtenerPublicadores;
   stage?: string;
 }
 
@@ -54,6 +65,17 @@ const idCatalogo = (valor: string) => {
 
 export const createApp = (deps: AppDeps) => {
   const app = crearApp<Env>("dogs");
+  const log = crearLogger("dogs");
+  const servicios = (c: { var: { db: Db } }): Servicios => ({
+    db: c.var.db,
+    almacenamiento: deps.almacenamiento,
+    publicadores: deps.publicadores,
+    log,
+  });
+  const contexto = (c: { var: { identidad: import("@adogtame/shared").Identidad | null; requestId?: string } }) => ({
+    identidad: c.var.identidad,
+    requestId: c.var.requestId,
+  });
 
   /** Requires the database and, after the request, publishes pending outbox events (adog_ARCH.md §4.2). */
   const conBase = createMiddleware<Env>(async (c, next) => {
@@ -88,6 +110,36 @@ export const createApp = (deps: AppDeps) => {
     });
   }
   app.route("/catalogs", catalogos);
+
+  /** One photo per request (multipart, field `file`): validated by content, stripped, stored in `tmp/` (RF-19, RNF-22). */
+  const subirFoto = async (c: Context<Env>) => {
+    if (!deps.almacenamiento) throw dependenciaNoDisponible();
+    const cuerpo = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+    const archivo = cuerpo.file ?? cuerpo.foto;
+    if (!(archivo instanceof File)) throw validacion("Adjunta una imagen.", [{ campo: "file", mensaje: "Adjunta una imagen." }]);
+    try {
+      const { clave } = await deps.almacenamiento.subirTemporal(new Uint8Array(await archivo.arrayBuffer()));
+      return c.json({ clave }, 201);
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      log.error("no se pudo guardar la foto temporal", { error: String(error) });
+      throw dependenciaNoDisponible(503, "No se pudo guardar la foto. Inténtalo de nuevo.");
+    }
+  };
+  app.post("/photos", requiereSesion<Env>(), subirFoto);
+
+  // From here on: `/mine`, `/favorites`, `/photos` and `/catalogs/*` are already registered, so `/:id` cannot capture them.
+  const perros = new Hono<Env>();
+  perros.use(conBase);
+  perros.post("/", requiereSesion<Env>(), async (c) =>
+    c.json(await crearPerro(servicios(c), contexto(c), formularioPerroSchema.parse(await leerJson(c))), 201),
+  );
+  perros.get("/:id", async (c) => c.json(await obtenerPerro(servicios(c), contexto(c), c.req.param("id"))));
+  perros.post("/:id/photos", requiereSesion<Env>(), async (c) => {
+    await exigirPublicador(servicios(c), contexto(c), c.req.param("id"));
+    return subirFoto(c);
+  });
+  app.route("/", perros);
 
   return app;
 };

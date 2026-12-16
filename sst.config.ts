@@ -66,6 +66,20 @@ export default $config({
 
     const dogsEventsTopicArn = topicArn("dogs");
 
+    // Photos bucket from adogtame-infra; served at https://<domain>/fotos/<key>.
+    const photosBucket = aws.ssm.getParameterOutput({ name: `/adogtame/${$app.stage}/photos-bucket-name` }).value;
+    const photosPermissions = [
+      { actions: ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"], resources: [$interpolate`arn:aws:s3:::${photosBucket}/*`] },
+    ];
+
+    // Auth's internal function, if Auth is deployed (otherwise publishers come back as null).
+    const authParams = await aws.ssm.getParametersByPath({ path: `/adogtame/${$app.stage}/auth`, withDecryption: false });
+    const authParam = (name: string) => authParams.values[authParams.names.indexOf(`/adogtame/${$app.stage}/auth/${name}`)];
+    const authFn = authParams.names.includes(`/adogtame/${$app.stage}/auth/internal-fn`) ? authParam("internal-fn") : undefined;
+    const authFnArn = authFn ? authParam("internal-fn-arn") : undefined;
+    const authEnvironment = authFn ? { INTERNAL_FN_AUTH: authFn } : {};
+    const authPermissions = authFnArn ? [{ actions: ["lambda:InvokeFunction"], resources: [authFnArn] }] : [];
+
     // Session authorizer from Auth (ADO-18); it always authorizes and hands over the identity.
     const authorizerArn = aws.ssm.getParameterOutput({ name: `/adogtame/${$app.stage}/auth/authorizer-arn` }).value;
     const sessionAuthorizer = api.addAuthorizer({
@@ -79,8 +93,15 @@ export default $config({
       {
         handler: "src/handlers/api.handler",
         timeout: "30 seconds",
-        environment: { STAGE: $app.stage, DOGS_EVENTS_TOPIC_ARN: dogsEventsTopicArn, ...dbEnvironment },
-        permissions: [{ actions: ["sns:Publish"], resources: [dogsEventsTopicArn] }, ...dbPermissions],
+        environment: {
+          STAGE: $app.stage,
+          DOGS_EVENTS_TOPIC_ARN: dogsEventsTopicArn,
+          PHOTOS_BUCKET: photosBucket,
+          PHOTOS_DOMAIN: base,
+          ...authEnvironment,
+          ...dbEnvironment,
+        },
+        permissions: [{ actions: ["sns:Publish"], resources: [dogsEventsTopicArn] }, ...photosPermissions, ...authPermissions, ...dbPermissions],
       },
       { auth: { lambda: sessionAuthorizer.id } },
     );
