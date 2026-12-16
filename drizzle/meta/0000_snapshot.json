@@ -1,5 +1,5 @@
 {
-  "id": "7c30451a-e831-48cb-87b3-dbcdd0fa1b91",
+  "id": "530450b8-99c7-474c-bb27-5fba434ace11",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -374,8 +374,7 @@
         },
         "tamano": {
           "name": "tamano",
-          "type": "tamano",
-          "typeSchema": "public",
+          "type": "varchar(10)",
           "primaryKey": false,
           "notNull": true
         },
@@ -387,15 +386,13 @@
         },
         "pelaje": {
           "name": "pelaje",
-          "type": "pelaje",
-          "typeSchema": "public",
+          "type": "varchar(10)",
           "primaryKey": false,
           "notNull": true
         },
         "sexo": {
           "name": "sexo",
-          "type": "sexo",
-          "typeSchema": "public",
+          "type": "varchar(10)",
           "primaryKey": false,
           "notNull": true
         },
@@ -419,8 +416,7 @@
         },
         "estado": {
           "name": "estado",
-          "type": "estado_perro",
-          "typeSchema": "public",
+          "type": "varchar(10)",
           "primaryKey": false,
           "notNull": true,
           "default": "'disponible'"
@@ -642,6 +638,22 @@
           "name": "perro_fecha_nacimiento_ck",
           "value": "\"perro\".\"fecha_nacimiento\" >= DATE '1900-01-01'"
         },
+        "perro_tamano_ck": {
+          "name": "perro_tamano_ck",
+          "value": "\"perro\".\"tamano\" IN ('pequeno', 'mediano', 'grande')"
+        },
+        "perro_pelaje_ck": {
+          "name": "perro_pelaje_ck",
+          "value": "\"perro\".\"pelaje\" IN ('corto', 'mediano', 'largo')"
+        },
+        "perro_sexo_ck": {
+          "name": "perro_sexo_ck",
+          "value": "\"perro\".\"sexo\" IN ('macho', 'hembra')"
+        },
+        "perro_estado_ck": {
+          "name": "perro_estado_ck",
+          "value": "\"perro\".\"estado\" IN ('disponible', 'adoptado')"
+        },
         "perro_peso_ck": {
           "name": "perro_peso_ck",
           "value": "\"perro\".\"peso_kg\" BETWEEN 0.5 AND 90"
@@ -721,42 +733,7 @@
       "isRLSEnabled": false
     }
   },
-  "enums": {
-    "public.estado_perro": {
-      "name": "estado_perro",
-      "schema": "public",
-      "values": [
-        "disponible",
-        "adoptado"
-      ]
-    },
-    "public.pelaje": {
-      "name": "pelaje",
-      "schema": "public",
-      "values": [
-        "corto",
-        "mediano",
-        "largo"
-      ]
-    },
-    "public.sexo": {
-      "name": "sexo",
-      "schema": "public",
-      "values": [
-        "macho",
-        "hembra"
-      ]
-    },
-    "public.tamano": {
-      "name": "tamano",
-      "schema": "public",
-      "values": [
-        "pequeno",
-        "mediano",
-        "grande"
-      ]
-    }
-  },
+  "enums": {},
   "schemas": {},
   "sequences": {},
   "roles": {},

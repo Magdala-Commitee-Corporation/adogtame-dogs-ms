@@ -1,7 +1,3 @@
-CREATE TYPE "public"."estado_perro" AS ENUM('disponible', 'adoptado');--> statement-breakpoint
-CREATE TYPE "public"."pelaje" AS ENUM('corto', 'mediano', 'largo');--> statement-breakpoint
-CREATE TYPE "public"."sexo" AS ENUM('macho', 'hembra');--> statement-breakpoint
-CREATE TYPE "public"."tamano" AS ENUM('pequeno', 'mediano', 'grande');--> statement-breakpoint
 CREATE TABLE "color" (
 	"id_color" smallint PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "color_id_color_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 32767 START WITH 1 CACHE 1),
 	"nombre" varchar(40) NOT NULL,
@@ -48,14 +44,14 @@ CREATE TABLE "perro" (
 	"id_color" smallint NOT NULL,
 	"nombre" varchar(100) NOT NULL,
 	"fecha_nacimiento" date NOT NULL,
-	"tamano" "tamano" NOT NULL,
+	"tamano" varchar(10) NOT NULL,
 	"peso_kg" numeric(5, 2) NOT NULL,
-	"pelaje" "pelaje" NOT NULL,
-	"sexo" "sexo" NOT NULL,
+	"pelaje" varchar(10) NOT NULL,
+	"sexo" varchar(10) NOT NULL,
 	"ubicacion" varchar(255) NOT NULL,
 	"vacunas_al_dia" boolean NOT NULL,
 	"esterilizado" boolean NOT NULL,
-	"estado" "estado_perro" DEFAULT 'disponible' NOT NULL,
+	"estado" varchar(10) DEFAULT 'disponible' NOT NULL,
 	"descripcion" text,
 	"caracteristicas" text,
 	"necesidades_especiales" text,
@@ -64,6 +60,10 @@ CREATE TABLE "perro" (
 	"fecha_eliminacion" timestamp with time zone,
 	"publicador_eliminado" boolean DEFAULT false NOT NULL,
 	CONSTRAINT "perro_fecha_nacimiento_ck" CHECK ("perro"."fecha_nacimiento" >= DATE '1900-01-01'),
+	CONSTRAINT "perro_tamano_ck" CHECK ("perro"."tamano" IN ('pequeno', 'mediano', 'grande')),
+	CONSTRAINT "perro_pelaje_ck" CHECK ("perro"."pelaje" IN ('corto', 'mediano', 'largo')),
+	CONSTRAINT "perro_sexo_ck" CHECK ("perro"."sexo" IN ('macho', 'hembra')),
+	CONSTRAINT "perro_estado_ck" CHECK ("perro"."estado" IN ('disponible', 'adoptado')),
 	CONSTRAINT "perro_peso_ck" CHECK ("perro"."peso_kg" BETWEEN 0.5 AND 90),
 	CONSTRAINT "perro_descripcion_ck" CHECK (char_length("perro"."descripcion") <= 1000),
 	CONSTRAINT "perro_caracteristicas_ck" CHECK (char_length("perro"."caracteristicas") <= 1000),

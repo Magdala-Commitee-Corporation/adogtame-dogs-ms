@@ -7,11 +7,10 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   date,
   index,
   jsonb,
-  numeric,
-  pgEnum,
   pgTable,
   primaryKey,
   smallint,
@@ -27,10 +26,19 @@ export const PELAJES = ["corto", "mediano", "largo"] as const;
 export const SEXOS = ["macho", "hembra"] as const;
 export const ESTADOS = ["disponible", "adoptado"] as const;
 
-export const tamanoEnum = pgEnum("tamano", TAMANOS);
-export const pelajeEnum = pgEnum("pelaje", PELAJES);
-export const sexoEnum = pgEnum("sexo", SEXOS);
-export const estadoEnum = pgEnum("estado_perro", ESTADOS);
+// Not PostgreSQL ENUM types: the Aurora Data API sends text parameters, which an ENUM column refuses.
+// A varchar with a CHECK keeps the same guarantee.
+const lista = (valores: readonly string[]) => sql.raw(valores.map((v) => `'${v}'`).join(", "));
+
+/**
+ * NUMERIC(5,2) read and written as a JS number. The Data API sends numeric parameters as text, which
+ * PostgreSQL refuses for a numeric column, so the value is cast explicitly.
+ */
+const decimal = customType<{ data: number; driverData: string; config: { precision: number; scale: number } }>({
+  dataType: (config) => `numeric(${config?.precision ?? 5}, ${config?.scale ?? 2})`,
+  toDriver: (valor) => sql`${valor}::numeric` as unknown as string,
+  fromDriver: (valor) => Number(valor),
+});
 
 export const raza = pgTable(
   "raza",
@@ -67,14 +75,14 @@ export const perro = pgTable(
       .references(() => color.idColor),
     nombre: varchar("nombre", { length: 100 }).notNull(),
     fechaNacimiento: date("fecha_nacimiento", { mode: "string" }).notNull(),
-    tamano: tamanoEnum("tamano").notNull(),
-    pesoKg: numeric("peso_kg", { precision: 5, scale: 2, mode: "number" }).notNull(),
-    pelaje: pelajeEnum("pelaje").notNull(),
-    sexo: sexoEnum("sexo").notNull(),
+    tamano: varchar("tamano", { length: 10, enum: TAMANOS }).notNull(),
+    pesoKg: decimal("peso_kg", { precision: 5, scale: 2 }).notNull(),
+    pelaje: varchar("pelaje", { length: 10, enum: PELAJES }).notNull(),
+    sexo: varchar("sexo", { length: 10, enum: SEXOS }).notNull(),
     ubicacion: varchar("ubicacion", { length: 255 }).notNull(),
     vacunasAlDia: boolean("vacunas_al_dia").notNull(),
     esterilizado: boolean("esterilizado").notNull(),
-    estado: estadoEnum("estado").notNull().default("disponible"),
+    estado: varchar("estado", { length: 10, enum: ESTADOS }).notNull().default("disponible"),
     descripcion: text("descripcion"),
     caracteristicas: text("caracteristicas"),
     necesidadesEspeciales: text("necesidades_especiales"),
@@ -88,6 +96,10 @@ export const perro = pgTable(
     // "Not future, not older than 20 years" depends on today's date, so the service validates it
     // (a CHECK on current_date would fail later updates of an old dog); the database only keeps sane dates.
     check("perro_fecha_nacimiento_ck", sql`${t.fechaNacimiento} >= DATE '1900-01-01'`),
+    check("perro_tamano_ck", sql`${t.tamano} IN (${lista(TAMANOS)})`),
+    check("perro_pelaje_ck", sql`${t.pelaje} IN (${lista(PELAJES)})`),
+    check("perro_sexo_ck", sql`${t.sexo} IN (${lista(SEXOS)})`),
+    check("perro_estado_ck", sql`${t.estado} IN (${lista(ESTADOS)})`),
     check("perro_peso_ck", sql`${t.pesoKg} BETWEEN 0.5 AND 90`),
     check("perro_descripcion_ck", sql`char_length(${t.descripcion}) <= 1000`),
     check("perro_caracteristicas_ck", sql`char_length(${t.caracteristicas}) <= 1000`),

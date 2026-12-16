@@ -22,6 +22,10 @@ declare module "sst" {
       "type": "sst.aws.Queue"
       "url": string
     }
+    "Internal": {
+      "name": string
+      "type": "sst.aws.Function"
+    }
     "RequestsEvents": {
       "arn": string
       "type": "sst.aws.SnsTopic"
