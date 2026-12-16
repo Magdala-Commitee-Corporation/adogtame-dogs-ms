@@ -124,29 +124,26 @@ export default $config({
       value: internalFn.arn,
     });
 
-    // Events (adog_ARCH.md §4.2): one queue per consumer, DLQ after 5 attempts.
-    // Consumers time out at 60 s; SQS hides a message for 6x that time.
-    const eventsDlq = new sst.aws.Queue("EventsDlq");
-    const events = new sst.aws.Queue("Events", {
-      visibilityTimeout: "6 minutes",
-      dlq: { queue: eventsDlq.arn, retry: 5 },
-    });
-    events.subscribe({
-      handler: "src/handlers/events.handler",
-      timeout: "60 seconds",
-      environment: { STAGE: $app.stage, DOGS_EVENTS_TOPIC_ARN: dogsEventsTopicArn, ...dbEnvironment },
-      permissions: [{ actions: ["sns:Publish"], resources: [dogsEventsTopicArn] }, ...dbPermissions],
-    }, { batch: { size: 10, window: "2 seconds", partialResponses: true } });
-    sst.aws.SnsTopic.get("RequestsEvents", topicArn("requests")).subscribeQueue("RequestsEventsToQueue", events, {
-      filter: { tipo: ["AdopcionAceptada"] },
-    });
-    sst.aws.SnsTopic.get("AuthEvents", topicArn("auth")).subscribeQueue("AuthEventsToQueue", events, {
-      filter: { tipo: ["CuentaEliminada", "CuentaRestaurada"] },
+    // Events (adog_ARCH.md §4.2): the Lambda is subscribed directly to the SNS topics (no queue, no polling, zero
+    // idle cost). Lambda retries asynchronously twice and then sends the event to a DLQ (no consumer).
+    const { suscribirFuncionASns } = await import("@adogtame/shared/sst");
+    const events = suscribirFuncionASns({
+      nombre: "Events",
+      funcion: {
+        handler: "src/handlers/events.handler",
+        timeout: "60 seconds",
+        environment: { STAGE: $app.stage, DOGS_EVENTS_TOPIC_ARN: dogsEventsTopicArn, ...dbEnvironment },
+        permissions: [{ actions: ["sns:Publish"], resources: [dogsEventsTopicArn] }, ...dbPermissions],
+      },
+      suscripciones: [
+        { nombre: "Requests", topicArn: topicArn("requests"), tipos: ["AdopcionAceptada"] },
+        { nombre: "Auth", topicArn: topicArn("auth"), tipos: ["CuentaEliminada", "CuentaRestaurada"] },
+      ],
     });
 
     // No scheduled outbox relay: it would wake the paused Aurora cluster every
     // hour. Pending events are re-sent by the next request (adog_ARCH.md §4.2).
 
-    return { api: api.url, internalFn: internalFn.name, database: db ? "dogs" : "none", eventsQueue: events.url, eventsDlq: eventsDlq.url };
+    return { api: api.url, internalFn: internalFn.name, database: db ? "dogs" : "none", eventsFunction: events.funcion.name, eventsDlq: events.dlq.url };
   },
 });

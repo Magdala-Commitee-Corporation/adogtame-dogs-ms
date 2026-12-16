@@ -64,6 +64,7 @@ test("candidatos: disponibles, no propios, visibles y con los atributos de la f�
   );
   const sin = (await llamar(t, "candidatos", { excluirPublicador: ID_ANA })).data.perros.find((x: any) => x.nombre === "Normal");
   assert.equal(sin.necesidadesEspeciales, null);
+  assert.ok("descripcion" in sin, "candidatos incluye la descripción");
   assert.ok(propio && cachorro && normal);
 });
 
@@ -94,6 +95,9 @@ test("listarPerrosDePublicador: disponibles y adoptados visibles, sin eliminados
   await t.call("DELETE", `/${c.idPerro}`, undefined, ANA);
   const r = await llamar(t, "listarPerrosDePublicador", { idPublicador: ID_ANA });
   assert.deepEqual(r.data.perros.map((p: any) => p.nombre).sort(), ["Dos", "Uno"]);
+  // Campos de la tarjeta de perro de la web (perfil público).
+  const uno = r.data.perros.find((p: any) => p.nombre === "Uno");
+  assert.deepEqual([uno.fechaNacimiento, uno.tamano, uno.sexo, uno.estado], ["2022-03-10", "mediano", "macho", "disponible"]);
   await t.db.update(perro).set({ publicadorEliminado: true }).where(eq(perro.idPublicador, ID_ANA));
   assert.deepEqual((await llamar(t, "listarPerrosDePublicador", { idPublicador: ID_ANA })).data.perros, []);
   assert.ok(a);
@@ -159,4 +163,14 @@ test("un evento con formato inválido o de otro tipo no tumba el lote", async ()
   const t = await createTestApp();
   const r = await crearConsumidorDogs(t.db)(sqs(evento("AdopcionAceptada", { idPerro: "x" }), evento("CorreoSolicitado", {})));
   assert.deepEqual(r.batchItemFailures, []);
+});
+
+test("el consumidor acepta un evento de SNS directo (sin cola)", async () => {
+  const t = await createTestApp();
+  const a = await t.crearPerro();
+  const consumidor = crearConsumidorDogs(t.db);
+  const e = evento("AdopcionAceptada", { idSolicitud: crypto.randomUUID(), idPerro: a.idPerro });
+  const sns = { Records: [{ Sns: { MessageId: "m1", Message: JSON.stringify(e), MessageAttributes: { tipo: { Type: "String", Value: "AdopcionAceptada" } } } }] } as never;
+  assert.equal(await consumidor(sns), undefined);
+  assert.equal((await t.db.select().from(perro))[0].estado, "adoptado");
 });

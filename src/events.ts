@@ -4,7 +4,7 @@
  * the dogs of that account. Events are idempotent and out-of-order ones are ignored per account.
  */
 import { type Logger, crearLogger } from "@adogtame/shared";
-import { crearConsumidorSqs, type Idempotencia, type Manejadores, type OrdenPorFecha } from "@adogtame/shared/events";
+import { crearConsumidorEventos, type Idempotencia, type Manejadores, type OrdenPorFecha } from "@adogtame/shared/events";
 import { eq } from "drizzle-orm";
 import type { Db } from "./db/client.js";
 import { cuentaCambio, eventoProcesado, perro } from "./db/schema.js";
@@ -38,4 +38,4 @@ export const manejadoresDogs = (db: Db, log: Logger): Manejadores => ({
 });
 
 export const crearConsumidorDogs = (db: Db, logger: Logger = crearLogger("dogs")) =>
-  crearConsumidorSqs({ servicio: "dogs", idempotencia: idempotenciaPg(db), orden: ordenPg(db), manejadores: manejadoresDogs(db, logger), logger });
+  crearConsumidorEventos({ servicio: "dogs", idempotencia: idempotenciaPg(db), orden: ordenPg(db), manejadores: manejadoresDogs(db, logger), logger });

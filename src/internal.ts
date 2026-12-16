@@ -3,7 +3,7 @@
  * services. They never call back to the caller. Shapes come from `@adogtame/shared/contracts`.
  */
 import { noEncontrado } from "@adogtame/shared";
-import type { PerroCandidato, PerroResumen } from "@adogtame/shared/contracts";
+import type { PerroCandidato, PerroTarjeta } from "@adogtame/shared/contracts";
 import { type ImplementacionesInternas, crearManejadorInterno } from "@adogtame/shared/internal";
 import { type SQL, and, desc, eq, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { Db } from "./db/client.js";
@@ -11,11 +11,14 @@ import { color, fotoPerro, perro, raza } from "./db/schema.js";
 import { hoyEnEcuador, restarAnios } from "./dominio.js";
 import { marcarAdoptado } from "./dogs.js";
 
-const resumenes = async (db: Db, donde: SQL | undefined, limite?: number): Promise<PerroResumen[]> => {
+const resumenes = async (db: Db, donde: SQL | undefined, limite?: number): Promise<PerroTarjeta[]> => {
   const q = db
     .select({
       idPerro: perro.idPerro,
       nombre: perro.nombre,
+      fechaNacimiento: perro.fechaNacimiento,
+      tamano: perro.tamano,
+      sexo: perro.sexo,
       estado: perro.estado,
       idPublicador: perro.idPublicador,
       publicadorEliminado: perro.publicadorEliminado,
@@ -61,6 +64,7 @@ export const operacionesDogs = (db: Db): ImplementacionesInternas<"dogs"> => ({
         vacunasAlDia: perro.vacunasAlDia,
         esterilizado: perro.esterilizado,
         caracteristicas: perro.caracteristicas,
+        descripcion: perro.descripcion,
         necesidadesEspeciales: perro.necesidadesEspeciales,
         fechaPublicacion: perro.fechaPublicacion,
         fotoPrincipal: fotoPerro.claveAlmacenamiento,
