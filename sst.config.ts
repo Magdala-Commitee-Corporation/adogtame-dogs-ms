@@ -106,6 +106,24 @@ export default $config({
       { auth: { lambda: sessionAuthorizer.id } },
     );
 
+    // Internal operations (adog_MS.md §4.4): invoked by Requests, Recommendation and Auth, not behind API Gateway.
+    const internalFn = new sst.aws.Function("Internal", {
+      handler: "src/handlers/internal.handler",
+      timeout: "30 seconds",
+      environment: { STAGE: $app.stage, ...dbEnvironment },
+      permissions: dbPermissions,
+    });
+    new aws.ssm.Parameter("InternalFunctionName", {
+      name: `/adogtame/${$app.stage}/dogs/internal-fn`,
+      type: "String",
+      value: internalFn.name,
+    });
+    new aws.ssm.Parameter("InternalFunctionArn", {
+      name: `/adogtame/${$app.stage}/dogs/internal-fn-arn`,
+      type: "String",
+      value: internalFn.arn,
+    });
+
     // Events (adog_ARCH.md §4.2): one queue per consumer, DLQ after 5 attempts.
     // Consumers time out at 60 s; SQS hides a message for 6x that time.
     const eventsDlq = new sst.aws.Queue("EventsDlq");
@@ -113,7 +131,12 @@ export default $config({
       visibilityTimeout: "6 minutes",
       dlq: { queue: eventsDlq.arn, retry: 5 },
     });
-    events.subscribe({ handler: "src/handlers/events.handler", timeout: "60 seconds" });
+    events.subscribe({
+      handler: "src/handlers/events.handler",
+      timeout: "60 seconds",
+      environment: { STAGE: $app.stage, DOGS_EVENTS_TOPIC_ARN: dogsEventsTopicArn, ...dbEnvironment },
+      permissions: [{ actions: ["sns:Publish"], resources: [dogsEventsTopicArn] }, ...dbPermissions],
+    }, { batch: { size: 10, window: "2 seconds", partialResponses: true } });
     sst.aws.SnsTopic.get("RequestsEvents", topicArn("requests")).subscribeQueue("RequestsEventsToQueue", events, {
       filter: { tipo: ["AdopcionAceptada"] },
     });
@@ -124,6 +147,6 @@ export default $config({
     // No scheduled outbox relay: it would wake the paused Aurora cluster every
     // hour. Pending events are re-sent by the next request (adog_ARCH.md §4.2).
 
-    return { api: api.url, database: db ? "dogs" : "none", eventsQueue: events.url, eventsDlq: eventsDlq.url };
+    return { api: api.url, internalFn: internalFn.name, database: db ? "dogs" : "none", eventsQueue: events.url, eventsDlq: eventsDlq.url };
   },
 });
