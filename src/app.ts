@@ -10,6 +10,7 @@ import {
   ApiError,
   crearApp,
   crearLogger,
+  exigirIdentidad,
   dependenciaNoDisponible,
   noEncontrado,
   requiereRol,
@@ -29,8 +30,21 @@ import {
   listarCatalogo,
 } from "./catalogs.js";
 import type { Db } from "./db/client.js";
-import { type Servicios, crearPerro, exigirPublicador, obtenerPerro } from "./dogs.js";
-import { formularioPerroSchema } from "./dominio.js";
+import {
+  type Servicios,
+  cambiarEstado,
+  crearPerro,
+  editarPerro,
+  eliminarPerro,
+  exigirPublicador,
+  listarFavoritos,
+  listarMisPerros,
+  listarPerros,
+  marcarFavorito,
+  obtenerPerro,
+  quitarFavorito,
+} from "./dogs.js";
+import { estadoSchema, filtrosSchema, formularioPerroSchema, paginaSchema } from "./dominio.js";
 import { type Publicador, publishPending } from "./lib/outbox.js";
 import type { ObtenerPublicadores } from "./publishers.js";
 
@@ -128,13 +142,40 @@ export const createApp = (deps: AppDeps) => {
   };
   app.post("/photos", requiereSesion<Env>(), subirFoto);
 
-  // From here on: `/mine`, `/favorites`, `/photos` and `/catalogs/*` are already registered, so `/:id` cannot capture them.
+  // `/mine` and `/favorites` go before `/:id` so the id route cannot capture them.
   const perros = new Hono<Env>();
   perros.use(conBase);
+  perros.get("/", async (c) =>
+    c.json(await listarPerros(servicios(c), contexto(c), filtrosSchema.parse(c.req.query()), paginaSchema.parse(c.req.query()))),
+  );
+  perros.get("/mine", requiereSesion<Env>(), async (c) =>
+    c.json(await listarMisPerros(servicios(c), contexto(c), exigirIdentidad(c).idUsuario, paginaSchema.parse(c.req.query()))),
+  );
+  perros.get("/favorites", requiereSesion<Env>(), async (c) =>
+    c.json(await listarFavoritos(servicios(c), contexto(c), exigirIdentidad(c).idUsuario, paginaSchema.parse(c.req.query()))),
+  );
   perros.post("/", requiereSesion<Env>(), async (c) =>
     c.json(await crearPerro(servicios(c), contexto(c), formularioPerroSchema.parse(await leerJson(c))), 201),
   );
   perros.get("/:id", async (c) => c.json(await obtenerPerro(servicios(c), contexto(c), c.req.param("id"))));
+  perros.put("/:id", requiereSesion<Env>(), async (c) =>
+    c.json(await editarPerro(servicios(c), contexto(c), c.req.param("id"), formularioPerroSchema.parse(await leerJson(c)))),
+  );
+  perros.delete("/:id", requiereSesion<Env>(), async (c) => {
+    await eliminarPerro(servicios(c), contexto(c), c.req.param("id"));
+    return c.body(null, 204);
+  });
+  perros.put("/:id/status", requiereSesion<Env>(), async (c) =>
+    c.json(await cambiarEstado(servicios(c), contexto(c), c.req.param("id"), estadoSchema.parse(await leerJson(c)).estado)),
+  );
+  perros.put("/:id/favorite", requiereSesion<Env>(), async (c) => {
+    await marcarFavorito(servicios(c), contexto(c), c.req.param("id"));
+    return c.body(null, 204);
+  });
+  perros.delete("/:id/favorite", requiereSesion<Env>(), async (c) => {
+    await quitarFavorito(servicios(c), contexto(c), c.req.param("id"));
+    return c.body(null, 204);
+  });
   perros.post("/:id/photos", requiereSesion<Env>(), async (c) => {
     await exigirPublicador(servicios(c), contexto(c), c.req.param("id"));
     return subirFoto(c);
