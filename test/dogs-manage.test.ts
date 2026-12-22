@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { eq } from "drizzle-orm";
 import { fotoPerro, outbox, perro } from "../src/db/schema.js";
 import { ADMIN, ANA, LUIS, createTestApp } from "./helpers.js";
 
