@@ -26,7 +26,7 @@ export const editarItemSchema = z
 
 const NOMBRE_REPETIDO = "El valor ya existe";
 
-const fila = (tipo: TipoCatalogo, enUso: boolean) => (r: { id: number; nombre: string; activo: boolean }): ItemCatalogo => ({
+const fila = (_tipo: TipoCatalogo, enUso: boolean) => (r: { id: number; nombre: string; activo: boolean }): ItemCatalogo => ({
   id: r.id,
   nombre: r.nombre,
   activo: r.activo,

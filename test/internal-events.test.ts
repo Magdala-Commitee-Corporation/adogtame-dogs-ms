@@ -5,7 +5,7 @@ import type { SQSEvent } from "aws-lambda";
 import { crearInternal } from "../src/internal.js";
 import { crearConsumidorDogs } from "../src/events.js";
 import { outbox, perro } from "../src/db/schema.js";
-import { ANA, ID_ANA, ID_LUIS, LUIS, createTestApp } from "./helpers.js";
+import { ANA, ID_ANA, LUIS, createTestApp } from "./helpers.js";
 
 const llamar = async (t: Awaited<ReturnType<typeof createTestApp>>, op: string, args: unknown) =>
   (await crearInternal(t.db)({ op, args, caller: "requests", requestId: "r1" } as never)) as any;
@@ -41,7 +41,7 @@ test("candidatos: disponibles, no propios, visibles y con los atributos de la f�
   const hace = (anios: number) => new Date(Date.now() - anios * 365.25 * 86_400_000).toISOString().slice(0, 10);
   const propio = await t.crearPerro({ nombre: "Propio" });
   const cachorro = await t.crearPerro({ nombre: "Cachorro", fechaNacimiento: hace(0.4) }, LUIS);
-  const especial = await t.crearPerro({ nombre: "Especial", necesidadesEspeciales: "Necesita medicación" }, LUIS);
+  await t.crearPerro({ nombre: "Especial", necesidadesEspeciales: "Necesita medicación" }, LUIS);
   const normal = await t.crearPerro({ nombre: "Normal", fechaNacimiento: hace(3) }, LUIS);
   const adoptado = await t.crearPerro({ nombre: "Adoptado" }, LUIS);
   const eliminado = await t.crearPerro({ nombre: "Eliminado" }, LUIS);

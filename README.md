@@ -118,10 +118,21 @@ Los eventos pendientes del *outbox* se reenvían en la siguiente petición que u
 
 El consumidor aplica `AdopcionAceptada` (marca adoptado y publica `PerroAdoptado`) y `CuentaEliminada` / `CuentaRestaurada` (marca `publicador_eliminado` de los perros de la cuenta, ignorando eventos más antiguos que el último aplicado). Publica `PerroAdoptado` y `PerroEliminado` por el outbox; los pendientes salen al terminar cada petición o lote.
 
+## Pruebas en local
+
+```bash
+npm run lint
+npm test                  # unitarias, sin Docker
+npm run test:coverage     # unitarias con cobertura mínima
+docker compose up -d --wait# PostgreSQL
+npm run test:integration  # usa .env.integration.testing
+docker compose down
+```
+
 ## CI/CD y pruebas
 
-- **Pruebas:** convenciones en [`TESTING.md`](https://github.com/Magdala-Commitee-Corporation/adogtame-shared/blob/dev/TESTING.md). `npm test` y `npm run typecheck` deben pasar.
-- **CI** (`.github/workflows/ci.yml`): en cada *push* y *pull request* a `dev` o `main` corre `npm ci`, `typecheck` y pruebas con Node 20.
-- **Despliegue a `dev`:** al unir a `dev`, el CI espera las pruebas y ejecuta `npx sst deploy --stage dev` con el rol de GitHub OIDC `adogtame-github-deploy-dev` (variable de repositorio `AWS_DEPLOY_ROLE_ARN`). Hay un solo despliegue a la vez por repositorio (`concurrency`).
+- **Pruebas:** convenciones en [`TESTING.md`](https://github.com/Magdala-Commitee-Corporation/adogtame-shared/blob/dev/TESTING.md). `npm run lint`, `npm run typecheck` y `npm test` deben pasar.
+- **CI** (`.github/workflows/ci.yml`): en cada *pull request* a `dev`, `testing` o `main`, y en cada *push* a `testing`, corre con Node 24 lint (Biome), typecheck, pruebas unitarias y de integración (PostgreSQL). En los PR a `testing` o `main` y en los *push* a `testing` exige además cobertura mínima (90 % de líneas y ramas, 85 % de funciones) y `npm audit` sin vulnerabilidades altas en las dependencias de producción. El check `CI` resume el resultado. No accede a AWS.
+- **Despliegue a `dev`:** al unir a `dev`, `.github/workflows/cd.yml` valida con el CI y luego ejecuta `npx sst deploy --stage dev` con el rol de GitHub OIDC `adogtame-github-deploy-dev` (variable de repositorio `AWS_DEPLOY_ROLE_ARN`). Hay un solo despliegue a la vez por repositorio (`concurrency`).
 - **Migraciones:** después del despliegue corre `npx tsx scripts/db.ts migrate dev` contra Aurora.
 - **Producción:** el trabajo `deploy-prod` (rama `main`) está **desactivado**: solo corre si la variable `DEPLOY_PROD` vale `true` y existe `AWS_DEPLOY_ROLE_ARN_PROD`.

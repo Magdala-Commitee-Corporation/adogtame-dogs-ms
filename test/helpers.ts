@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { type Identidad } from "@adogtame/shared";
+import type { Identidad } from "@adogtame/shared";
 import type { Publicador } from "@adogtame/shared/contracts";
 import { type AlmacenamientoImagenes, esClaveTemporal, validarImagen } from "@adogtame/shared/storage";
 import { entornoConIdentidad } from "@adogtame/shared/testing";
