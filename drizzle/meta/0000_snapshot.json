@@ -1,0 +1,747 @@
+{
+  "id": "530450b8-99c7-474c-bb27-5fba434ace11",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.color": {
+      "name": "color",
+      "schema": "",
+      "columns": {
+        "id_color": {
+          "name": "id_color",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "color_id_color_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "32767",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "varchar(40)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {
+        "color_nombre_uk": {
+          "name": "color_nombre_uk",
+          "columns": [
+            {
+              "expression": "lower(\"nombre\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cuenta_cambio": {
+      "name": "cuenta_cambio",
+      "schema": "",
+      "columns": {
+        "id_usuario": {
+          "name": "id_usuario",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "fecha_cambio": {
+          "name": "fecha_cambio",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.evento_procesado": {
+      "name": "evento_procesado",
+      "schema": "",
+      "columns": {
+        "id_evento": {
+          "name": "id_evento",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "fecha_proceso": {
+          "name": "fecha_proceso",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.favorito": {
+      "name": "favorito",
+      "schema": "",
+      "columns": {
+        "id_usuario": {
+          "name": "id_usuario",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_perro": {
+          "name": "id_perro",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_agregado": {
+          "name": "fecha_agregado",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "favorito_usuario_idx": {
+          "name": "favorito_usuario_idx",
+          "columns": [
+            {
+              "expression": "id_usuario",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha_agregado",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "favorito_id_perro_perro_id_perro_fk": {
+          "name": "favorito_id_perro_perro_id_perro_fk",
+          "tableFrom": "favorito",
+          "tableTo": "perro",
+          "columnsFrom": [
+            "id_perro"
+          ],
+          "columnsTo": [
+            "id_perro"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "favorito_id_usuario_id_perro_pk": {
+          "name": "favorito_id_usuario_id_perro_pk",
+          "columns": [
+            "id_usuario",
+            "id_perro"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.foto_perro": {
+      "name": "foto_perro",
+      "schema": "",
+      "columns": {
+        "id_foto": {
+          "name": "id_foto",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "id_perro": {
+          "name": "id_perro",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clave_almacenamiento": {
+          "name": "clave_almacenamiento",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "orden": {
+          "name": "orden",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "foto_perro_orden_uk": {
+          "name": "foto_perro_orden_uk",
+          "columns": [
+            {
+              "expression": "id_perro",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "orden",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "foto_perro_id_perro_perro_id_perro_fk": {
+          "name": "foto_perro_id_perro_perro_id_perro_fk",
+          "tableFrom": "foto_perro",
+          "tableTo": "perro",
+          "columnsFrom": [
+            "id_perro"
+          ],
+          "columnsTo": [
+            "id_perro"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "foto_perro_orden_ck": {
+          "name": "foto_perro_orden_ck",
+          "value": "\"foto_perro\".\"orden\" BETWEEN 1 AND 5"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.outbox": {
+      "name": "outbox",
+      "schema": "",
+      "columns": {
+        "id_evento": {
+          "name": "id_evento",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "datos": {
+          "name": "datos",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_cambio": {
+          "name": "fecha_cambio",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "fecha_envio": {
+          "name": "fecha_envio",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "outbox_pendientes_idx": {
+          "name": "outbox_pendientes_idx",
+          "columns": [
+            {
+              "expression": "fecha_cambio",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"outbox\".\"fecha_envio\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.perro": {
+      "name": "perro",
+      "schema": "",
+      "columns": {
+        "id_perro": {
+          "name": "id_perro",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "id_publicador": {
+          "name": "id_publicador",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_raza": {
+          "name": "id_raza",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_color": {
+          "name": "id_color",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_nacimiento": {
+          "name": "fecha_nacimiento",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tamano": {
+          "name": "tamano",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "peso_kg": {
+          "name": "peso_kg",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pelaje": {
+          "name": "pelaje",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sexo": {
+          "name": "sexo",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ubicacion": {
+          "name": "ubicacion",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vacunas_al_dia": {
+          "name": "vacunas_al_dia",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "esterilizado": {
+          "name": "esterilizado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'disponible'"
+        },
+        "descripcion": {
+          "name": "descripcion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "caracteristicas": {
+          "name": "caracteristicas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "necesidades_especiales": {
+          "name": "necesidades_especiales",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_publicacion": {
+          "name": "fecha_publicacion",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "eliminado": {
+          "name": "eliminado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "fecha_eliminacion": {
+          "name": "fecha_eliminacion",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "publicador_eliminado": {
+          "name": "publicador_eliminado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "perro_visibles_idx": {
+          "name": "perro_visibles_idx",
+          "columns": [
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha_publicacion",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"perro\".\"eliminado\" = false AND \"perro\".\"publicador_eliminado\" = false",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "perro_publicador_idx": {
+          "name": "perro_publicador_idx",
+          "columns": [
+            {
+              "expression": "id_publicador",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha_publicacion",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "perro_raza_idx": {
+          "name": "perro_raza_idx",
+          "columns": [
+            {
+              "expression": "id_raza",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "perro_color_idx": {
+          "name": "perro_color_idx",
+          "columns": [
+            {
+              "expression": "id_color",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "perro_tamano_idx": {
+          "name": "perro_tamano_idx",
+          "columns": [
+            {
+              "expression": "tamano",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "perro_sexo_idx": {
+          "name": "perro_sexo_idx",
+          "columns": [
+            {
+              "expression": "sexo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "perro_pelaje_idx": {
+          "name": "perro_pelaje_idx",
+          "columns": [
+            {
+              "expression": "pelaje",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "perro_nombre_idx": {
+          "name": "perro_nombre_idx",
+          "columns": [
+            {
+              "expression": "lower(\"nombre\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "perro_id_raza_raza_id_raza_fk": {
+          "name": "perro_id_raza_raza_id_raza_fk",
+          "tableFrom": "perro",
+          "tableTo": "raza",
+          "columnsFrom": [
+            "id_raza"
+          ],
+          "columnsTo": [
+            "id_raza"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "perro_id_color_color_id_color_fk": {
+          "name": "perro_id_color_color_id_color_fk",
+          "tableFrom": "perro",
+          "tableTo": "color",
+          "columnsFrom": [
+            "id_color"
+          ],
+          "columnsTo": [
+            "id_color"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "perro_fecha_nacimiento_ck": {
+          "name": "perro_fecha_nacimiento_ck",
+          "value": "\"perro\".\"fecha_nacimiento\" >= DATE '1900-01-01'"
+        },
+        "perro_tamano_ck": {
+          "name": "perro_tamano_ck",
+          "value": "\"perro\".\"tamano\" IN ('pequeno', 'mediano', 'grande')"
+        },
+        "perro_pelaje_ck": {
+          "name": "perro_pelaje_ck",
+          "value": "\"perro\".\"pelaje\" IN ('corto', 'mediano', 'largo')"
+        },
+        "perro_sexo_ck": {
+          "name": "perro_sexo_ck",
+          "value": "\"perro\".\"sexo\" IN ('macho', 'hembra')"
+        },
+        "perro_estado_ck": {
+          "name": "perro_estado_ck",
+          "value": "\"perro\".\"estado\" IN ('disponible', 'adoptado')"
+        },
+        "perro_peso_ck": {
+          "name": "perro_peso_ck",
+          "value": "\"perro\".\"peso_kg\" BETWEEN 0.5 AND 90"
+        },
+        "perro_descripcion_ck": {
+          "name": "perro_descripcion_ck",
+          "value": "char_length(\"perro\".\"descripcion\") <= 1000"
+        },
+        "perro_caracteristicas_ck": {
+          "name": "perro_caracteristicas_ck",
+          "value": "char_length(\"perro\".\"caracteristicas\") <= 1000"
+        },
+        "perro_necesidades_ck": {
+          "name": "perro_necesidades_ck",
+          "value": "char_length(\"perro\".\"necesidades_especiales\") <= 1000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.raza": {
+      "name": "raza",
+      "schema": "",
+      "columns": {
+        "id_raza": {
+          "name": "id_raza",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "raza_id_raza_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "32767",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "varchar(60)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {
+        "raza_nombre_uk": {
+          "name": "raza_nombre_uk",
+          "columns": [
+            {
+              "expression": "lower(\"nombre\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
